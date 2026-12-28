@@ -2,13 +2,17 @@ package family.care
 
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
@@ -20,7 +24,19 @@ class GuardService : AccessibilityService() {
         val connected get() = active != null
     }
 
-    private val targets by lazy { videoApps }
+    private val session = GuardSession()
+    private var packages = emptySet<String>()
+    internal val pauseRemaining get() = session.remaining(SystemClock.elapsedRealtime())
+    private val resumeGuard = Runnable { restoreProtection() }
+    private val changes = VideoChanges { updatePackages(videoPackages()) }
+    private val wake = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // Handler time excludes deep sleep. Always recheck the elapsed deadline on wake.
+            if (pauseRemaining == 0L) restoreProtection() else scheduleRestore()
+        }
+    }
+    private val expireTrial = Runnable { endPreview() }
+    private var trialVisible = false
     private val main = Handler(Looper.getMainLooper())
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
     private val power by lazy { getSystemService(PowerManager::class.java) }
@@ -30,9 +46,61 @@ class GuardService : AccessibilityService() {
     private var retries = 0
 
     override fun onServiceConnected() {
+        if (active !== this) {
+            changes.start(this)
+            registerReceiver(wake, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            })
+        }
         active = this
+        packages = videoPackages().toSet()
         CareMonitor.sync(this)
         refresh()
+    }
+
+    internal fun updatePackages(next: List<String>) {
+        val targets = next.toSet()
+        if (packages == targets) return
+        packages = targets
+        refresh()
+    }
+
+    internal fun pauseProtection() {
+        endPreview()
+        session.pause(SystemClock.elapsedRealtime())
+        scheduleRestore()
+        refresh()
+    }
+
+    private fun scheduleRestore() {
+        main.removeCallbacks(resumeGuard)
+        main.postDelayed(resumeGuard, pauseRemaining)
+    }
+
+    internal fun restoreProtection() {
+        main.removeCallbacks(resumeGuard)
+        session.resume()
+        retries = 0
+        refresh()
+    }
+
+    internal fun beginPreview(pkg: String): Boolean {
+        if (pauseRemaining > 0 || pkg in packages || !videoApps.allowed(pkg) || !canIdentifyWarm()) return false
+        endPreview()
+        session.preview(pkg, SystemClock.elapsedRealtime())
+        main.postDelayed(expireTrial, 15_000L)
+        return true
+    }
+
+    internal fun endPreview(): Boolean {
+        if (session.trial == null) return false
+        main.removeCallbacks(expireTrial)
+        val shown = trialVisible
+        trialVisible = false
+        session.preview(null, SystemClock.elapsedRealtime())
+        refresh()
+        return shown
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -55,6 +123,20 @@ class GuardService : AccessibilityService() {
         }
     }
 
+    // During an APK update the OS can report a bound service before window access works.
+    // Only start protected playback if the service can identify the current Warm screen.
+    @Suppress("DEPRECATION")
+    internal fun canIdentifyWarm(): Boolean {
+        val list = runCatching { windows }.getOrNull() ?: return false
+        return try {
+            list.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && windowPackage(it) == packageName }
+        } catch (_: IllegalStateException) {
+            false
+        } finally {
+            list.forEach { it.recycle() }
+        }
+    }
+
     private fun fillsScreen(w: AccessibilityWindowInfo): Boolean {
         val bounds = Rect()
         w.getBoundsInScreen(bounds)
@@ -73,7 +155,7 @@ class GuardService : AccessibilityService() {
                 w.isInPictureInPictureMode ||
                 list.any { it.type == AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER }) return null
             val pkg = windowPackage(w) ?: return null
-            if (!targets.protects(pkg, options.getBoolean(SHOW_DRAMA, false))) return null
+            if (!session.protects(pkg, packages, SystemClock.elapsedRealtime())) return null
             // A modal may hide the task behind it from the accessibility window list.
             // Guard it passively. Do not cover an adjacent app in split-screen mode.
             if (list.any {
@@ -93,7 +175,16 @@ class GuardService : AccessibilityService() {
         if (!connected) return
         main.removeCallbacks(checkWindow)
         val current = videoWindow()
-        CareMonitor.video(this, current?.canSwipe == true)
+        if (session.trial != null) {
+            if (current?.pkg == session.trial) {
+                main.removeCallbacks(expireTrial)
+                trialVisible = true
+            } else if (targetWindow?.pkg == session.trial) {
+                // Allow short gaps between windows of the same player.
+                main.postDelayed(expireTrial, 2500)
+            }
+        }
+        CareMonitor.video(this, current?.canSwipe == true && current.pkg in packages)
         if (current != targetWindow) {
             removeShield()
             if (current != null) {
@@ -128,6 +219,12 @@ class GuardService : AccessibilityService() {
 
     private fun home() {
         CareMonitor.resetVideo()
+        if (session.trial != null && targetWindow?.pkg == session.trial) {
+            val picker = Intent(this, VideoPickerActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (runCatching { startActivity(picker) }.isSuccess) return
+        }
         val intent = Intent(this, HomeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         runCatching { startActivity(intent) }.onFailure { performGlobalAction(GLOBAL_ACTION_HOME) }
@@ -146,7 +243,14 @@ class GuardService : AccessibilityService() {
     private fun disconnect() {
         CareMonitor.resetVideo()
         CallReturn.detach(this)
-        if (active === this) active = null
+        if (active === this) {
+            unregisterReceiver(changes)
+            unregisterReceiver(wake)
+            active = null
+        }
+        session.resume()
+        session.preview(null, SystemClock.elapsedRealtime())
+        trialVisible = false
         main.removeCallbacksAndMessages(null)
         removeShield()
     }

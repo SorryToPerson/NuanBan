@@ -3,7 +3,6 @@ package family.care
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -27,12 +26,6 @@ internal const val HOME_RIGHT = "home_right"
 internal const val SCENE = "scene"
 internal val Context.options get() = getSharedPreferences("family", Context.MODE_PRIVATE)
 internal val Context.showLabels get() = options.getBoolean(SHOW_LABELS, true)
-internal val Context.videoApps: VideoApps
-    get() {
-        val values = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA).metaData
-        return VideoApps(requireNotNull(values.getString("family.care.videoApp")),
-            requireNotNull(values.getString("family.care.dramaApp")))
-    }
 internal fun Context.launcherIntent(target: String): Intent? =
     packageManager.getLaunchIntentForPackage(target)
         ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

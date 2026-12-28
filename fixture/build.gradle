@@ -5,9 +5,15 @@ android {
     compileSdk 36
     defaultConfig {
         minSdk 26
+        manifestPlaceholders = [boardName: '滑动测试板']
         targetSdk 36
     }
     buildTypes {
+        custom {
+            initWith debug
+            applicationIdSuffix '.custom'
+            manifestPlaceholders = [boardName: '竖屏视频测试']
+        }
         drama {
             initWith debug
             applicationIdSuffix '.drama'

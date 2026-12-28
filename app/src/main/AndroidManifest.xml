@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <package android:name="${videoApp}" />
         <package android:name="${dramaApp}" />
         <package android:name="${callApp}" />
@@ -44,6 +48,9 @@
             </intent-filter>
         </activity>
         <activity android:name=".FamilyActivity" android:exported="false" />
+        <activity android:name=".VideoManagerActivity" android:exported="false" />
+        <activity android:name=".VideoPickerActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ClockActivity" android:exported="false" />
         <activity android:name=".CareActivity" android:exported="false" />
         <activity android:name=".PersonActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

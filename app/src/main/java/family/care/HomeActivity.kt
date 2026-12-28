@@ -13,13 +13,18 @@ import java.util.*
 
 class HomeActivity : Activity() {
     private val videos by lazy { videoApps }
+    private val changes = VideoChanges { updateHome() }
+    private lateinit var resumeButton: Button
     private val iconSizer by lazy { ShortcutIconSizer() }
     private lateinit var setup: FrameLayout
     private lateinit var wallpaper: ImageView
-    private lateinit var shortcuts: LinearLayout
+    private lateinit var body: FrameLayout
+    private var appList: ListView? = null
     private lateinit var relatives: LinearLayout
     private lateinit var day: TextView
-    private lateinit var clock: TextClock
+    private lateinit var digital: TextClock
+    private lateinit var dial: ClockFace
+    private lateinit var clock: View
     private val dateFormat = SimpleDateFormat("M月d日    EEEE", Locale.CHINA)
     private val openFamily = Runnable {
         if (clock.isPressed && hasWindowFocus()) {
@@ -30,12 +35,12 @@ class HomeActivity : Activity() {
     }
     private val refresh = object : Runnable {
         override fun run() {
-            setup.visibility = if (GuardService.connected || setup.childCount == 0)
-                View.GONE else View.VISIBLE
+            refreshProtection()
+            if (clock === dial) dial.updateTime()
             dateFormat.timeZone = TimeZone.getDefault()
             val date = dateFormat.format(Date())
             if (day.text != date) day.text = date
-            setup.postDelayed(this, 1500)
+            setup.postDelayed(this, 1000)
         }
     }
 
@@ -45,17 +50,10 @@ class HomeActivity : Activity() {
         val root = FrameLayout(this)
         wallpaper = wallpaper()
         root.addView(wallpaper, MATCH_PARENT, MATCH_PARENT)
-        val content = column().apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            pad(((resources.configuration.screenWidthDp - 460) / 2).coerceAtLeast(20), 8)
-        }
-        root.addView(ScrollView(this).apply {
-            isFillViewport = true
-            isVerticalScrollBarEnabled = false
-            safeArea()
-            addView(content, MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-        }, MATCH_PARENT, MATCH_PARENT)
-        clock = TextClock(this).apply {
+        body = FrameLayout(this).apply { safeArea() }
+        root.addView(body, MATCH_PARENT, MATCH_PARENT)
+        dial = ClockFace(this).apply { registerFamilyGesture() }
+        digital = TextClock(this).apply {
             format12Hour = "HH:mm"
             format24Hour = "HH:mm"
             setTextColor(ink)
@@ -72,38 +70,44 @@ class HomeActivity : Activity() {
             setAutoSizeTextTypeUniformWithConfiguration(15, 25, 1, TypedValue.COMPLEX_UNIT_DIP)
         }
         setup = FrameLayout(this)
-        shortcuts = line()
-        relatives = column().apply { setPadding(0, dp(16), 0, 0) }
-        content.apply {
-            row(Space(this@HomeActivity), weight = .19f)
-            row(clock)
-            row(day)
-            row(Space(this@HomeActivity), 16, 1f)
-            row(shortcuts)
-            row(relatives)
-            row(Space(this@HomeActivity), 12, .16f)
-            row(setup)
+        resumeButton = action("") {
+            GuardService.active?.restoreProtection()
+            refreshProtection()
+        }.apply {
+            background = surface(yellow, 18)
+            setTextColor(ink)
         }
+        relatives = column().apply { setPadding(0, dp(16), 0, 0) }
         setContentView(root)
     }
 
+    private fun refreshProtection() {
+        val remaining = GuardService.active?.pauseRemaining ?: 0L
+        setup.visibility = if (!GuardService.connected && setup.childCount > 0) View.VISIBLE else View.GONE
+        resumeButton.visibility = if (remaining > 0) View.VISIBLE else View.GONE
+        if (remaining > 0) resumeButton.text = "防误触已暂停  ${pauseClock(remaining)}    立即恢复"
+    }
+
     private fun updateHome() {
-        val showVideo = options.getBoolean(SHOW_VIDEO, true)
-        val showDrama = options.getBoolean(SHOW_DRAMA, false)
-        val showChat = options.getBoolean(SHOW_CHAT, true)
-        val count = listOf(showVideo, showDrama, showChat).count { it }
+        val guarded = availableVideos()
+        val chat = getString(R.string.call_target)
+        val entries = if (options.getBoolean(SHOW_CHAT, true)) guarded + VideoChoice(chat, "微信")
+            else guarded
+        val count = entries.size
         val labels = showLabels
         setup.removeAllViews()
-        if (showVideo || showDrama) {
-            if (labels) setup.addView(action("家人设置   ·   开启防误触", true) { family() }.apply {
+        if (guarded.isNotEmpty() || videoPackages(videos).isNotEmpty()) {
+            val hint = if (guarded.isEmpty()) "添加应用" else "开启防误触"
+            if (labels) setup.addView(action("家人设置   ·   $hint", true) { family() }.apply {
                 background = surface(ink, 18)
             }, MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-            else setup.addView(iconButton(R.drawable.shield, "家人设置，开启防误触") { family() }.apply {
+            else setup.addView(iconButton(R.drawable.shield, "家人设置，$hint") { family() }.apply {
                 background = surface(ink, 20)
                 setColorFilter(android.graphics.Color.WHITE)
                 pad(13, 13)
             }, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER))
         }
+        clock = if (analogClock) dial else digital
         if (options.getBoolean(TAP_TIME, true)) {
             clock.setOnClickListener { speak(Speech.TIME) }
             day.setOnClickListener { speak(Speech.DATE) }
@@ -117,30 +121,130 @@ class HomeActivity : Activity() {
         renderRelatives(relatives)
         // Keep all call rows within reach on a short phone, including after editing contacts.
         val height = resources.configuration.screenHeightDp
+        val grid = count >= 4
         val condensed = count > 0 && when (relatives.childCount) {
-            3 -> height < 820
-            2 -> height < 720
-            else -> false
+            3 -> grid || height < 820
+            2 -> height < if (grid) 890 else 720
+            1 -> grid && height < 770
+            else -> grid && height < 630
         }
+        val many = count >= 7
+        val compactClock = condensed || many
         val clockSize = when {
-            condensed -> 60
+            compactClock -> 68
             height < 700 -> 84
             else -> 108
         }
-        clock.setAutoSizeTextTypeUniformWithConfiguration(36, clockSize, 2, TypedValue.COMPLEX_UNIT_DIP)
-        clock.minHeight = dp(if (condensed) 72 else if (height < 700) 104 else 134)
-        day.minHeight = dp(if (condensed) 32 else 48)
-        shortcuts.removeAllViews()
-        shortcuts.visibility = if (count == 0) View.GONE else View.VISIBLE
-        shortcuts.gravity = Gravity.CENTER
-        fun addShortcut(pkg: String, title: String, icon: Int) {
-            val tile = appTile(pkg, title, icon, condensed, count == 3)
-            if (count == 1) shortcuts.addView(tile, dp(196), LinearLayout.LayoutParams.WRAP_CONTENT)
-            else shortcuts.flex(tile, if (shortcuts.childCount == 0) 0 else if (count == 3) 10 else 16)
+        digital.setAutoSizeTextTypeUniformWithConfiguration(36, clockSize, 2, TypedValue.COMPLEX_UNIT_DIP)
+        digital.minHeight = dp(if (compactClock) 80 else if (height < 700) 104 else 134)
+        day.minHeight = dp(if (compactClock) 32 else 48)
+        val dialSize = when {
+            many && relatives.childCount > 0 -> 150
+            condensed -> 162
+            grid || height < 700 || many -> 188
+            else -> 224
         }
-        if (showVideo) addShortcut(videos.douyin, "抖音", R.drawable.play)
-        if (showDrama) addShortcut(videos.hongguo, "红果短剧", R.drawable.drama)
-        if (showChat) addShortcut(getString(R.string.call_target), "微信", R.drawable.chat)
+        refreshProtection()
+        val width = resources.configuration.screenWidthDp
+        val margin = ((width - 460) / 2).coerceAtLeast(20)
+        val rows = shortcutRows(count, width)
+        val columns = shortcutColumns(count, width)
+        val gap = if (many) 8 else if (count >= 3) 10 else 16
+        fun strip(position: Int): LinearLayout {
+            val group = line().apply { gravity = Gravity.CENTER }
+            val missing = columns - rows[position]
+            fun centerSpace() {
+                if (missing > 0) group.addView(Space(this),
+                    LinearLayout.LayoutParams(0, 1, missing / 2f).apply { marginStart = dp(gap * missing) / 2 })
+            }
+            centerSpace()
+            repeat(rows[position]) { col ->
+                val app = entries[position * columns + col]
+                val fallback = when (app.pkg) {
+                    videos.hongguo -> R.drawable.drama
+                    chat -> R.drawable.chat
+                    else -> R.drawable.play
+                }
+                val tile = appTile(app.pkg, app.title, fallback, condensed, columns, count)
+                if (count == 1) group.addView(tile, dp(196), LinearLayout.LayoutParams.WRAP_CONTENT)
+                else group.flex(tile, if (col == 0) 0 else gap)
+            }
+            centerSpace()
+            return group
+        }
+
+        // Long lists render only visible rows. Keep the dial and relatives fixed whenever
+        // the remaining viewport can still fit a full row, including on short phones.
+        val first = appList?.firstVisiblePosition ?: 0
+        val offset = appList?.getChildAt(0)?.top ?: 0
+        body.removeAllViews()
+        appList = null
+        for (v in listOf(digital, dial, day, relatives, setup, resumeButton)) {
+            (v.parent as? ViewGroup)?.removeView(v)
+        }
+        val header = column().apply {
+            if (clock === dial) addView(dial, MATCH_PARENT, dp(dialSize)) else row(digital)
+            row(day)
+        }
+        val footer = column().apply {
+            row(relatives)
+            row(setup, 10)
+            row(resumeButton, 10)
+        }
+        val content = column().apply { pad(margin, 8) }
+        if (!many) {
+            content.row(Space(this), weight = .19f)
+            content.row(header)
+            content.row(Space(this), 16, 1f)
+            for (i in rows.indices) content.row(strip(i), if (i == 0) 0 else gap)
+            content.row(footer)
+            content.row(Space(this), 12, .16f)
+            body.addView(ScrollView(this).apply {
+                isFillViewport = true
+                isVerticalScrollBarEnabled = false
+                addView(content, MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+            }, MATCH_PARENT, MATCH_PARENT)
+            return
+        }
+        val list = ListView(this).apply {
+            divider = null
+            clipToPadding = false
+            isVerticalScrollBarEnabled = true
+            isScrollbarFadingEnabled = false
+            scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY
+            setPadding(0, dp(4), 0, dp(4))
+            selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        }
+        appList = list
+        val space = View.MeasureSpec.makeMeasureSpec(dp((width - 2 * margin).coerceAtLeast(1)), View.MeasureSpec.EXACTLY)
+        val free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        header.measure(space, free)
+        footer.measure(space, free)
+        val pinned = dp(height) - header.measuredHeight - footer.measuredHeight >= dp(246)
+        if (pinned) content.row(header) else {
+            list.addHeaderView(header, null, false)
+            list.addFooterView(footer, null, false)
+        }
+        content.addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
+            if (pinned) topMargin = dp(10)
+        })
+        if (pinned) content.row(footer)
+        list.adapter = object : BaseAdapter() {
+            override fun getCount() = rows.size
+            override fun getItem(position: Int) = position
+            override fun getItemId(position: Int) = position.toLong()
+            override fun areAllItemsEnabled() = false
+            override fun isEnabled(position: Int) = false
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                if (convertView?.tag == position) return convertView
+                return strip(position).apply {
+                    tag = position
+                    pad(0, gap / 2)
+                }
+            }
+        }
+        body.addView(content, MATCH_PARENT, MATCH_PARENT)
+        if (first > 0) list.setSelectionFromTop(first.coerceAtMost(list.count - 1), offset)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -173,6 +277,8 @@ class HomeActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        GuardService.active?.endPreview()
+        changes.start(this)
         CallReturn.onHomeResumed()
         WeChatAssist.cancel()
         ClockAlarms(this).sync()
@@ -183,6 +289,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onPause() {
+        unregisterReceiver(changes)
         setup.removeCallbacks(refresh)
         stopHold()
         super.onPause()
@@ -190,12 +297,13 @@ class HomeActivity : Activity() {
 
     private fun family() = startActivity(Intent(this, FamilyActivity::class.java))
 
-    private fun appTile(pkg: String, title: String, fallback: Int, condensed: Boolean, three: Boolean): View {
+    private fun appTile(pkg: String, title: String, fallback: Int, condensed: Boolean, columns: Int, count: Int): View {
         val cfg = resources.configuration
         val labels = showLabels
-        val compact = three || condensed || cfg.screenHeightDp < 700 || cfg.screenWidthDp < 359
+        val narrow = columns >= 3 || count >= 7
+        val compact = count >= 3 || condensed || cfg.screenHeightDp < 700 || cfg.screenWidthDp < 359
         val size = dp(when {
-            three -> ((cfg.screenWidthDp - 60) / 3 - 22).coerceIn(44, if (condensed) 56 else 88)
+            narrow -> denseIconDp(count, cfg.screenWidthDp).coerceAtMost(if (condensed) 56 else 88)
             condensed -> if (labels) 56 else 68
             compact -> if (labels) 88 else 96
             else -> if (labels) 110 else 118
@@ -209,39 +317,48 @@ class HomeActivity : Activity() {
                 iconSizer.fit(this, installed, size)
             }
         }
-        val horizontal = condensed && !three
+        val horizontal = condensed && !narrow
         return (if (horizontal) line() else column()).apply {
             gravity = Gravity.CENTER
-            background = surface(0xf5ffffff.toInt(), if (compact) 30 else 36)
+            background = surface(0xf5ffffff.toInt(), if (count >= 7) 21 else if (compact) 30 else 36)
             elevation = dp(3).toFloat()
-            pad(if (three) 4 else 10, if (condensed) 10 else if (compact) 16 else 22)
+            pad(if (narrow) 4 else 10, if (count >= 7) 9 else if (condensed) 10 else if (compact) 16 else 22)
             contentDescription = "打开$title"
             isFocusable = true
             addView(icon, size, size)
             if (labels) {
-                val font = if (three) ((cfg.screenWidthDp - 96) / 12).coerceIn(14, 23)
+                val font = if (narrow) ((cfg.screenWidthDp - 96) / (columns * 4)).coerceIn(14, 23)
                     else if (compact || title.length > 2) 30 else 36
                 val name = label(title, font, ink, true).apply {
                     gravity = Gravity.CENTER
                     maxLines = 1
-                    minHeight = dp(if (three) 30 else if (compact) 40 else 50)
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    minHeight = dp(if (count >= 7) 24 else if (narrow) 30 else if (compact) 40 else 50)
                     setAutoSizeTextTypeUniformWithConfiguration(12, font, 1, TypedValue.COMPLEX_UNIT_DIP)
                 }
-                if (horizontal) flex(name, 6) else row(name, if (condensed) 3 else if (compact) 9 else 14)
+                if (horizontal) flex(name, 6) else row(name, if (condensed || count >= 7) 3 else if (compact) 9 else 14)
             }
             setOnClickListener { launch(pkg, title) }
         }
     }
 
     private fun launch(pkg: String, title: String) {
-        val intent = launcherIntent(pkg)
+        val guarded = pkg != getString(R.string.call_target)
+        val intent = if (guarded) videoIntent(pkg) else launcherIntent(pkg)
         if (intent == null) {
             alert("暂时找不到$title", "请家人检查这台手机是否已安装" + title + "。")
             return
         }
-        if (videos.protects(pkg, true) && !GuardService.connected) {
-            alert("请家人开启防误触", "请长按首页时钟 3 秒进入家人设置，开启防误触后再看$title。")
-            return
+        if (guarded) {
+            val service = GuardService.active
+            if (service == null) {
+                alert("请家人开启防误触", "请长按首页时钟 3 秒进入家人设置，开启防误触后再看$title。")
+                return
+            }
+            if (service.pauseRemaining == 0L && !service.canIdentifyWarm()) {
+                alert("防误触尚未就绪", "请稍后重试。若仍无法打开，请家人在系统无障碍设置里重新开启暖伴长辈防误触。")
+                return
+            }
         }
         runCatching { startActivity(intent) }.onFailure {
             alert("暂时无法打开$title", "请家人检查应用是否可用。")

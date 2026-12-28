@@ -121,7 +121,7 @@ class CareActivity : Activity() {
                     heading("连续观看多久后提醒")
                     choices(REST_MIN, 30, listOf(5, 15, 30, 45, 60), " 分")
                     row(action("试听休息提醒") { speak(Speech.PREVIEW, key = Tone.REST.name) }, 18)
-                    note("仅在抖音或红果短剧防误触生效时计时。持续观看会按间隔再次提醒，回首页或离开一段时间后重新计时。")
+                    note("仅在已添加应用的防误触生效时计时。持续观看会按间隔再次提醒，回首页或离开一段时间后重新计时。")
                     if (enabled(feature) && !GuardService.connected) {
                         row(action("开启视频防误触", true) {
                             runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }

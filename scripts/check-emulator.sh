@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Requires a dedicated, unlocked portrait emulator with both test APKs installed.
+# Requires a dedicated, unlocked portrait emulator with the chosen test APK installed.
 set -euo pipefail
 serial=${1:?Pass the test emulator serial, e.g. emulator-5554}
 [[ "$serial" == emulator-* ]] || { echo "Only run this on a test emulator."; exit 1; }
@@ -13,7 +13,8 @@ shell settings get secure enabled_accessibility_services | grep -q family.care.s
 case ${2:-douyin} in
     douyin) target=family.care.fixture ;;
     hongguo) target=family.care.fixture.drama ;;
-    *) echo "Choose douyin or hongguo"; exit 1 ;;
+    custom) target=family.care.fixture.custom ;;
+    *) echo "Choose douyin, hongguo or custom"; exit 1 ;;
 esac
 shell am start -W -S -n "$target/family.care.fixture.Board" >/dev/null
 # A registered window can still be waiting for its first buffer on a cold boot.

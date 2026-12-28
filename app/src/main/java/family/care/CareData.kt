@@ -13,7 +13,7 @@ internal enum class Feature(val title: String, val icon: Int, val intro: String)
     DAILY("定时语音提醒", R.drawable.bell, "选好时间，每天播放一次普通话提醒。可分别设置吃饭、喝水、午休等时间。"),
     VOICE("家人录音提醒", R.drawable.mic, "用家人的声音定时提醒，每天播放一次。录音仅保存在这台手机上。"),
     POWER("低电量提醒", R.drawable.battery, "电量降到设定值时，提醒长辈充电。同一轮低电量只提醒一次，接上电源后重新计数。"),
-    REST("久看视频提醒", R.drawable.eye, "连续看抖音或红果短剧时，定时提醒长辈休息。不暂停视频，也不会强制退出。"),
+    REST("久看视频提醒", R.drawable.eye, "连续观看已添加的视频应用时，定时提醒长辈休息。不暂停视频，也不会强制退出。"),
     VOLUME("分时音量", R.drawable.sound, "只调节暖伴的报时和提醒音量。100% 对应手机当前媒体音量，不会调大系统音量。");
 
     val key get() = "care_$name"

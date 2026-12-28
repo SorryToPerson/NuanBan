@@ -4,14 +4,14 @@
 
 ## 反馈问题
 
-请先确定是在本机试滑页还是在真实抖音中出现问题。提供手机型号、系统版本、抖音版本、复现步骤和是否出现黄色房子即可。反馈微信通话问题时请提供微信版本和停止的步骤。截图请遮住头像、备注、号码、微信号等个人信息。涉及安全或隐私的漏洞，请使用仓库启用的私密报告渠道，避免在公开议题中提交敏感信息。
+请先确定是在本机试滑页还是在实际应用中出现问题。提供手机型号、系统版本、应用名称与版本、复现步骤和是否出现黄色房子即可。反馈微信通话问题时请提供微信版本和停止的步骤。截图请遮住头像、备注、号码、微信号等个人信息。涉及安全或隐私的漏洞，请使用仓库启用的私密报告渠道，避免在公开议题中提交敏感信息。
 
 ## 开发前提
 
-使用 JDK 17 或 21、Android SDK 36 和项目内的 Gradle Wrapper。家庭版本面向标准版抖音和微信。模拟器版本连接独立的手势与通话测试板，无需安装抖音或微信。
+使用 JDK 17 或 21、Android SDK 36 和项目内的 Gradle Wrapper。家庭版允许自选只滑动应用，微信使用独立入口。模拟器版本连接独立的手势与通话测试板，无需安装抖音或微信。
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleSimulator :fixture:assembleDebug :callfixture:assembleDebug
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleSimulator :fixture:assembleDebug :fixture:assembleDrama :fixture:assembleCustom :callfixture:assembleDebug
 ```
 
 跨应用测试步骤见 [README](README.md#可复现的模拟器测试)。修改界面时请同时检查小屏幕、放大字体、系统深浅色切换和应用缺失时的提示。修改服务时请验证切到其他应用、系统设置、锁屏或来电后蒙层不会挡住操作。说明尚未覆盖的真机场景。
