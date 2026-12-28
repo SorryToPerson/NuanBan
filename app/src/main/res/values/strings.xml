@@ -1,0 +1,22 @@
+<resources>
+    <string name="percentage">%1$d%%</string>
+    <string name="record_elapsed">正在录音  %1$d / 30 秒</string>
+    <string name="app_name">暖伴长辈</string>
+    <string name="call_target" translatable="false">com.tencent.mm</string>
+    <string name="call_service">暖伴长辈微信通话助手</string>
+    <string name="call_service_desc">点微信通话或检查后查找亲人。若开启本机画面识别，会临时截取微信窗口并在本机识别。不保存或上传画面，不发送消息，检查不会拨出。从暖伴发起通话后，可根据前台应用和系统音频模式显示回家按钮、在挂断后返回首页。可随时关闭。</string>
+    <string name="service_name">暖伴长辈防误触</string>
+    <string name="service_desc">仅在抖音和已启用的红果短剧上拦截触摸，按上下滑动翻页，并显示回家按钮。从暖伴拨打手机电话后，可根据前台应用和系统音频模式显示回家按钮、在挂断后返回首页。不保存或上传屏幕内容。关闭此服务即可恢复视频应用原有操作。</string>
+    <string name="page_count">试滑体验　/　共翻页 %1$d 次</string>
+    <string name="chime_next">下次报时 · %1$s</string>
+    <string name="chime_count">已选 %1$d 个整点</string>
+    <style name="BaseTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#375BC4</item>
+        <item name="android:windowBackground">#F5F6FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#17243F</item>
+        <item name="android:statusBarColor">#F5F6FA</item>
+    </style>
+    <style name="AppTheme" parent="BaseTheme" />
+</resources>

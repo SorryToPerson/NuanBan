@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">暖伴长辈 · 测试</string>
+    <string name="call_target" translatable="false">family.care.callfixture</string>
+    <string name="call_service">暖伴长辈通话测试服务</string>
+    <string name="call_service_desc">只操作本地通话测试板，不会启动真实微信或拨打电话。</string>
+    <string name="service_name">暖伴长辈测试服务</string>
+    <string name="service_desc">只保护两块本机手势测试板，不会操作真实抖音或红果短剧。</string>
+</resources>

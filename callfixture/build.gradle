@@ -1,0 +1,10 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'family.care.callfixture'
+    compileSdk 36
+    defaultConfig {
+        minSdk 26
+        targetSdk 36
+    }
+}

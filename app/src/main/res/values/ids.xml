@@ -1,0 +1,7 @@
+<resources>
+    <item type="id" name="person_name" />
+    <item type="id" name="person_number" />
+    <item type="id" name="person_wechat" />
+    <item type="id" name="person_wechat_id" />
+    <item type="id" name="record_name" />
+</resources>

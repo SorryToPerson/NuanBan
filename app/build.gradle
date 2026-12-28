@@ -1,0 +1,49 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace 'family.care'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'family.care'
+        minSdk 26
+        targetSdk 36
+        versionCode 10
+        versionName '0.6.0'
+        manifestPlaceholders = [videoApp: 'com.ss.android.ugc.aweme', dramaApp: 'com.phoenix.read',
+                                callApp: 'com.tencent.mm']
+    }
+    buildTypes {
+        simulator {
+            initWith debug
+            applicationIdSuffix '.simulator'
+            manifestPlaceholders = [videoApp: 'family.care.fixture', dramaApp: 'family.care.fixture.drama',
+                                    callApp: 'family.care.callfixture']
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+// The terms travel with offline APK copies as well as the source distribution.
+def notices = tasks.register('prepareNotices', Sync) {
+    from(rootProject.projectDir) {
+        include 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/*.txt'
+    }
+    into layout.buildDirectory.dir('generated/notices')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/notices'))
+tasks.named('preBuild') { dependsOn notices }

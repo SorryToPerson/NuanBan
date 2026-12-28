@@ -1,0 +1,16 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'family.care.fixture'
+    compileSdk 36
+    defaultConfig {
+        minSdk 26
+        targetSdk 36
+    }
+    buildTypes {
+        drama {
+            initWith debug
+            applicationIdSuffix '.drama'
+        }
+    }
+}
