@@ -4,13 +4,13 @@
 
 **免费公益 · 源码公开 · 禁止商用**　[安装与恢复](docs/vivo.md)　[许可全文](LICENSE)　[更新记录](CHANGELOG.md)　[参与改进](CONTRIBUTING.md)
 
-## 下载暖伴长辈 0.7.2
+## 下载暖伴长辈 0.7.3
 
-**[下载 Android 安装包 · 46.6 MiB](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.2/NuanBan-0.7.2.apk)**　[仓库备份与校验](releases/0.7.2/)　[版本说明](https://github.com/SorryToPerson/NuanBan/releases/tag/v0.7.2)
+**[下载 Android 安装包 · 46.6 MiB](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.3/NuanBan-0.7.3.apk)**　[仓库备份与校验](releases/0.7.3/)　[版本说明](https://github.com/SorryToPerson/NuanBan/releases/tag/v0.7.3)
 
-支持 Android 8.0 及以上。手机上只需安装 `NuanBan-0.7.2.apk`。已安装相同签名的旧版可直接覆盖升级。首次使用请家人陪同，长按首页时钟 **3 秒** 进入设置。
+支持 Android 8.0 及以上。手机上只需安装 `NuanBan-0.7.3.apk`。已安装相同签名的旧版可直接覆盖升级。首次使用请家人陪同，长按首页时钟 **3 秒** 进入设置。
 
-本版新增**首页音量调节**和**回家时尝试暂停播放**。两个开关相互独立，默认关闭。指针表盘、可滚动首页和不限数量的只滑动应用继续保留。
+**音量条移到时钟上方**，下方留给应用和亲人通话。屏幕空间充足时，滚动应用列表仍能看到亲人。首页音量和回家暂停均可单独开启，默认关闭。
 
 | 家人想做什么 | 从家人设置进入 |
 | --- | --- |
@@ -28,7 +28,7 @@
 
 ## 首页音量与回家暂停
 
-<img src="docs/home-volume.png" width="230" alt="指针表盘、三个应用入口和底部的大号音量减加按钮">
+<img src="docs/home-volume.png" width="230" alt="顶部音量条、指针表盘、三个应用入口和三位模拟亲人的通话按钮">
 
 - **长辈首页 → 显示音量调节**。轻点减号或加号，媒体音量降低或升高一档。中间的喇叭与音量条显示当前状态，不能拖动。静音时喇叭会出现叉号。视频、报时和提醒共用系统媒体音量，铃声、通话音量保持不变。
 - **视频防误触 → 回家时尝试暂停播放**。从已添加的全屏应用点黄色房子回家，如果离开前和回家后都有媒体正在播放，暖伴会向系统发送一次暂停指令。快速离开首页会取消等待。试用应用、微信通话和手机通话的回家操作不触发此功能。

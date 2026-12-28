@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.7.3 · 音量条置顶
+
+[下载签名 APK](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.3/NuanBan-0.7.3.apk) · [首页预览与使用说明](releases/0.7.3/)
+
+- 音量调节移到时钟上方，亲人通话保留在应用下方。按屏幕空间调整表盘大小，放不下时整页滚动。
+- 保留音量调节和回家暂停两个开关的原有选择，无新增权限。
+
 ## 0.7.2 · 首页音量与回家暂停
 
 [下载签名 APK](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.2/NuanBan-0.7.2.apk) · [功能总览、升级说明与校验值](releases/0.7.2/)

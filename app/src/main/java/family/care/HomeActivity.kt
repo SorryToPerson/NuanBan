@@ -129,7 +129,7 @@ class HomeActivity : Activity() {
         val usableHeight = height - if (showVolume) 86 else 0
         val grid = count >= 4
         val condensed = count > 0 && when (relatives.childCount) {
-            3 -> grid || usableHeight < 820
+            3 -> grid || usableHeight < 820 || (showVolume && count < 3)
             2 -> usableHeight < if (grid) 890 else 720
             1 -> grid && usableHeight < 770
             else -> grid && usableHeight < 630
@@ -146,8 +146,8 @@ class HomeActivity : Activity() {
         day.minHeight = dp(if (compactClock) 32 else 48)
         val dialSize = when {
             many && relatives.childCount > 0 -> 150
-            condensed -> 162
-            grid || usableHeight < 700 || many -> 188
+            condensed || (showVolume && relatives.childCount == 3) -> 162
+            grid || usableHeight < 700 || many || (showVolume && relatives.childCount == 2) -> 188
             else -> 224
         }
         refreshProtection()
@@ -188,30 +188,48 @@ class HomeActivity : Activity() {
         for (v in listOf(digital, dial, day, relatives, setup, resumeButton)) {
             (v.parent as? ViewGroup)?.removeView(v)
         }
+        volume = if (showVolume) HomeVolume(this) else null
         val header = column().apply {
+            volume?.let {
+                row(it)
+                row(Space(context), 14)
+            }
             if (clock === dial) addView(dial, MATCH_PARENT, dp(dialSize)) else row(digital)
             row(day)
         }
-        volume = if (showVolume) HomeVolume(this) else null
         val footer = column().apply {
             row(relatives)
-            volume?.let { row(it, 14) }
             row(setup, 10)
             row(resumeButton, 10)
         }
         val content = column().apply { pad(margin, 8) }
+        val space = View.MeasureSpec.makeMeasureSpec(dp((width - 2 * margin).coerceAtLeast(1)), View.MeasureSpec.EXACTLY)
+        val free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        header.measure(space, free)
+        footer.measure(space, free)
+        // Leave space for the full clock, system bars and an app row above pinned calls.
+        val remaining = dp(height) - footer.measuredHeight - header.measuredHeight
+        val pinCalls = showVolume && relatives.childCount > 0 && remaining >= dp(184)
         if (!many) {
-            content.row(Space(this), weight = .19f)
-            content.row(header)
-            content.row(Space(this), 16, 1f)
-            for (i in rows.indices) content.row(strip(i), if (i == 0) 0 else gap)
-            content.row(footer)
-            content.row(Space(this), 12, .16f)
-            body.addView(ScrollView(this).apply {
+            val page = if (pinCalls) column().apply { setPadding(0, 0, 0, dp(4)) } else content
+            if (!showVolume) page.row(Space(this), weight = .19f)
+            page.row(header)
+            page.row(Space(this), 16, 1f)
+            for (i in rows.indices) page.row(strip(i), if (i == 0) 0 else gap)
+            if (!pinCalls) {
+                page.row(footer)
+                page.row(Space(this), 12, .16f)
+            }
+            val scroll = ScrollView(this).apply {
                 isFillViewport = true
                 isVerticalScrollBarEnabled = false
-                addView(content, MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-            }, MATCH_PARENT, MATCH_PARENT)
+                addView(page, MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+            }
+            if (pinCalls) {
+                content.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+                content.row(footer)
+            }
+            body.addView(if (pinCalls) content else scroll, MATCH_PARENT, MATCH_PARENT)
             return
         }
         val list = ListView(this).apply {
@@ -224,19 +242,15 @@ class HomeActivity : Activity() {
             selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
         appList = list
-        val space = View.MeasureSpec.makeMeasureSpec(dp((width - 2 * margin).coerceAtLeast(1)), View.MeasureSpec.EXACTLY)
-        val free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        header.measure(space, free)
-        footer.measure(space, free)
-        val pinned = dp(height) - header.measuredHeight - footer.measuredHeight >= dp(246)
+        val pinned = remaining >= dp(246)
         if (pinned) content.row(header) else {
             list.addHeaderView(header, null, false)
-            list.addFooterView(footer, null, false)
+            if (!pinCalls) list.addFooterView(footer, null, false)
         }
         content.addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
             if (pinned) topMargin = dp(10)
         })
-        if (pinned) content.row(footer)
+        if (pinned || pinCalls) content.row(footer)
         list.adapter = object : BaseAdapter() {
             override fun getCount() = rows.size
             override fun getItem(position: Int) = position
