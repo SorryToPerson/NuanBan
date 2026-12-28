@@ -6,6 +6,7 @@
 gradlew text eol=lf
 gradlew.bat text eol=crlf
 *.jar binary
+*.apk binary
 *.jpg binary
 *.png binary
 *.pcm binary

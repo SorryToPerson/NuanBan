@@ -1,0 +1,52 @@
+name: Publish Android release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository == 'SorryToPerson/NuanBan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check the locally signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${GITHUB_REF_NAME#v}"
+          cd "releases/$version"
+          apk="NuanBan-$version.apk"
+          test -s README.md
+          sha256sum "$apk" | cmp - SHA256SUMS
+
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$signer"
+          "$signer" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signer.txt"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/signer.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: e13b0d80e91fc4d2a971c414344d0cd10a244d3dcfff82816efa3b3b9df401b9' "$RUNNER_TEMP/signer.txt"
+          "${signer%/*}/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -F "package: name='family.care' " "$RUNNER_TEMP/manifest.txt" | grep -F "versionName='$version'"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/manifest.txt"; then
+            echo 'Refusing to publish a debuggable APK.'
+            exit 1
+          fi
+      - name: Publish the checked files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          cd "releases/$version"
+          gh release create "$GITHUB_REF_NAME" "NuanBan-$version.apk" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "暖伴长辈 $version" --notes-file README.md

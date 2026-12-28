@@ -8,6 +8,7 @@ local.properties
 *.jks
 *.keystore
 *.apk
+!/releases/0.7.1/NuanBan-0.7.1.apk
 .DS_Store
 captures/
 .externalNativeBuild/
