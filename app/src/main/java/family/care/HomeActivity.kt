@@ -13,6 +13,7 @@ import java.util.*
 
 class HomeActivity : Activity() {
     private val videos by lazy { videoApps }
+    private val iconSizer by lazy { ShortcutIconSizer() }
     private lateinit var setup: FrameLayout
     private lateinit var wallpaper: ImageView
     private lateinit var shortcuts: LinearLayout
@@ -202,7 +203,11 @@ class HomeActivity : Activity() {
         val icon = ImageView(this).apply {
             val installed = if (pkg.startsWith("family.care.")) null else
                 runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull()
-            setImageDrawable(installed ?: getDrawable(fallback))
+            if (installed == null) setImageResource(fallback)
+            else {
+                setImageDrawable(installed)
+                iconSizer.fit(this, installed, size)
+            }
         }
         val horizontal = condensed && !three
         return (if (horizontal) line() else column()).apply {
