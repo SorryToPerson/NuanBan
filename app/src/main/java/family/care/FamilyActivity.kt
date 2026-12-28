@@ -70,10 +70,12 @@ class FamilyActivity : Activity() {
                     distance = item(R.drawable.hand, "翻页灵敏度") { pickDistance() }
                     item(R.drawable.turn, "显示翻页按钮", toggle = settingSwitch(ARROWS))
                     corner = item(R.drawable.pos, "回家按钮位置") { pickCorner() }
+                    item(R.drawable.pause, "回家时尝试暂停播放", toggle = settingSwitch(PAUSE_ON_RETURN))
                     item(R.drawable.preview, "试滑体验", "本机预览") {
                         startActivity(Intent(this@FamilyActivity, PracticeActivity::class.java))
                     }
                 }, 9)
+                note("开启后，从已添加的视频应用点黄色房子回家，若仍有声音，会向系统发一次暂停指令。部分应用可能不响应，也可能暂停其他播放器。此功能不会清理进程。")
                 section("日常关怀")
                 row(group().apply {
                     chimeStatus = item(R.drawable.clock, "整点报时") {
@@ -90,11 +92,12 @@ class FamilyActivity : Activity() {
                 row(group().apply {
                     timeStyle = item(R.drawable.clock, "首页时钟") { pickClock() }
                     backgroundName = item(R.drawable.photo, "首页背景") { pickScene() }
+                    item(R.drawable.sound, "显示音量调节", toggle = settingSwitch(SHOW_VOLUME))
                     item(R.drawable.chat_bubble, "显示微信入口", toggle = settingSwitch(SHOW_CHAT, true))
                     item(R.drawable.eye, "显示操作文字", toggle = settingSwitch(SHOW_LABELS, true))
                     homeStatus = item(R.drawable.screen, "默认桌面") { settings(Settings.ACTION_HOME_SETTINGS) }
                 }, 9)
-                note("隐藏微信不影响亲人通话。关闭操作文字后只显示图标和头像，建议给每位亲人设置照片。")
+                note("音量按钮调节视频和报时等媒体音量，不改铃声和通话音量。隐藏微信不影响亲人通话。关闭文字后只显示图标和头像。")
                 section("更多")
                 row(group().apply {
                     item(R.drawable.tune, "手机适配与排查", Build.BRAND) { deviceHelp() }

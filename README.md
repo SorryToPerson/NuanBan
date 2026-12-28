@@ -4,16 +4,17 @@
 
 **免费公益 · 源码公开 · 禁止商用**　[安装与恢复](docs/vivo.md)　[许可全文](LICENSE)　[更新记录](CHANGELOG.md)　[参与改进](CONTRIBUTING.md)
 
-## 下载暖伴长辈 0.7.1
+## 下载暖伴长辈 0.7.2
 
-**[下载 Android 安装包 · 46.6 MiB](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.1/NuanBan-0.7.1.apk)**　[仓库备份与校验](releases/0.7.1/)　[版本说明](https://github.com/SorryToPerson/NuanBan/releases/tag/v0.7.1)
+**[下载 Android 安装包 · 46.6 MiB](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.2/NuanBan-0.7.2.apk)**　[仓库备份与校验](releases/0.7.2/)　[版本说明](https://github.com/SorryToPerson/NuanBan/releases/tag/v0.7.2)
 
-支持 Android 8.0 及以上。手机上只需安装 `NuanBan-0.7.1.apk`。已安装相同签名的旧版可直接覆盖升级。首次使用请家人陪同，长按首页时钟 **3 秒** 进入设置。
+支持 Android 8.0 及以上。手机上只需安装 `NuanBan-0.7.2.apk`。已安装相同签名的旧版可直接覆盖升级。首次使用请家人陪同，长按首页时钟 **3 秒** 进入设置。
 
-本版新增**指针表盘**，也可继续使用数字时钟。**只滑动应用不再限 4 个**，可先试用再添加，图标随数量调整，放不下时上下滚动。微信仍单独设置。
+本版新增**首页音量调节**和**回家时尝试暂停播放**。两个开关相互独立，默认关闭。指针表盘、可滚动首页和不限数量的只滑动应用继续保留。
 
 | 家人想做什么 | 从家人设置进入 |
 | --- | --- |
+| 在首页调节媒体音量，或回家后尝试暂停播放 | [长辈首页 · 视频防误触](#首页音量与回家暂停) |
 | 换表盘、隐藏文字或微信入口 | [长辈首页](#指针表盘和数字时钟) |
 | 添加、排序视频应用，或暂时恢复点按 5 分钟 | [只滑动应用](#自选只滑动应用) |
 | 让长辈点头像打电话、微信语音或视频 | [日常关怀 → 亲人通话](#点头像联系家人) |
@@ -24,6 +25,15 @@
 | <img src="docs/home.png" width="238" alt="江南晨景中的大时钟和两个应用入口"> | <img src="docs/practice.png" width="238" alt="本机试滑，点黄色房子回家"> | <img src="docs/family.png" width="238" alt="家人设置中的服务状态和翻页选项"> |
 
 以上为 Android 16 模拟器截图。家庭安装包使用手机上的应用图标，试滑页显示本地插画。
+
+## 首页音量与回家暂停
+
+<img src="docs/home-volume.png" width="230" alt="指针表盘、三个应用入口和底部的大号音量减加按钮">
+
+- **长辈首页 → 显示音量调节**。轻点减号或加号，媒体音量降低或升高一档。中间的喇叭与音量条显示当前状态，不能拖动。静音时喇叭会出现叉号。视频、报时和提醒共用系统媒体音量，铃声、通话音量保持不变。
+- **视频防误触 → 回家时尝试暂停播放**。从已添加的全屏应用点黄色房子回家，如果离开前和回家后都有媒体正在播放，暖伴会向系统发送一次暂停指令。快速离开首页会取消等待。试用应用、微信通话和手机通话的回家操作不触发此功能。
+
+系统决定哪个播放器接收暂停指令，可能暂停另一个播放器，部分应用也可能不响应。暖伴不会读取通知或强行结束其他应用。最近任务中看到卡片不代表视频仍在播放。[Android 14 起，普通应用只能结束自己的后台进程](https://developer.android.com/about/versions/14/behavior-changes-all#kill-background-processes)。
 
 ## 自选只滑动应用
 
@@ -214,5 +224,7 @@ adb -s emulator-5554 shell am start -W -S -n family.care.callfixture/.CallBoard 
 7. 将上面的场景改为 `transition` 可以复现启动时临时出现其他应用窗口的情况。请同时安装手势测试板。切回暖伴测试版再点头像，手势测试板在启动时短暂出现约 1.8 秒，助手应等到通话测试板重新获得焦点后再操作。若在通讯录操作中手动切到其他应用，则应取消请求。还可用 `labels` 测试带附加说明的标签和分栏微信号，用 `touch` 测试没有点击动作的标签，用 `retry` 测试第一次切换无响应，用 `already` 测试启动时已进入通讯录。
 
 8. 在 Android Studio 手机模拟器使用 `hangup` 场景并关闭本机画面识别。点微信语音或视频后，测试板切换到通信音频模式约 3.4 秒，再恢复普通模式。确认黄色按钮出现、挂断后回到首页。只有测试板声明修改音频设置权限，不会连接真实微信。
+
+9. 测试回家暂停时，从模拟器运行 `adb -s emulator-5554 shell am start -S -W -n family.care.fixture/.Board --ez playback true`，在 20 秒内点黄色房子。用 `adb -s emulator-5554 logcat -d -s CarePlayback` 核对本次输出。开关关闭时没有暂停，开启时收到一次 `pause received`。测试板只播放静音数据，到时自动释放。
 
 模拟器验证的是跨应用触控和模拟通话流程。真实手机、微信、抖音和红果短剧的兼容性请按[真机验收清单](docs/vivo.md#真机验收清单)复测。

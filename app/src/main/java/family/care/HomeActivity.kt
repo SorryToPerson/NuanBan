@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.*
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -20,11 +21,13 @@ class HomeActivity : Activity() {
     private lateinit var wallpaper: ImageView
     private lateinit var body: FrameLayout
     private var appList: ListView? = null
+    private var volume: HomeVolume? = null
     private lateinit var relatives: LinearLayout
     private lateinit var day: TextView
     private lateinit var digital: TextClock
     private lateinit var dial: ClockFace
     private lateinit var clock: View
+    private val pausePlayback = Runnable { pauseRemainingPlayback() }
     private val dateFormat = SimpleDateFormat("M月d日    EEEE", Locale.CHINA)
     private val openFamily = Runnable {
         if (clock.isPressed && hasWindowFocus()) {
@@ -36,6 +39,7 @@ class HomeActivity : Activity() {
     private val refresh = object : Runnable {
         override fun run() {
             refreshProtection()
+            volume?.sync()
             if (clock === dial) dial.updateTime()
             dateFormat.timeZone = TimeZone.getDefault()
             val date = dateFormat.format(Date())
@@ -121,27 +125,29 @@ class HomeActivity : Activity() {
         renderRelatives(relatives)
         // Keep all call rows within reach on a short phone, including after editing contacts.
         val height = resources.configuration.screenHeightDp
+        val showVolume = options.getBoolean(SHOW_VOLUME, false)
+        val usableHeight = height - if (showVolume) 86 else 0
         val grid = count >= 4
         val condensed = count > 0 && when (relatives.childCount) {
-            3 -> grid || height < 820
-            2 -> height < if (grid) 890 else 720
-            1 -> grid && height < 770
-            else -> grid && height < 630
+            3 -> grid || usableHeight < 820
+            2 -> usableHeight < if (grid) 890 else 720
+            1 -> grid && usableHeight < 770
+            else -> grid && usableHeight < 630
         }
         val many = count >= 7
         val compactClock = condensed || many
         val clockSize = when {
             compactClock -> 68
-            height < 700 -> 84
+            usableHeight < 700 -> 84
             else -> 108
         }
         digital.setAutoSizeTextTypeUniformWithConfiguration(36, clockSize, 2, TypedValue.COMPLEX_UNIT_DIP)
-        digital.minHeight = dp(if (compactClock) 80 else if (height < 700) 104 else 134)
+        digital.minHeight = dp(if (compactClock) 80 else if (usableHeight < 700) 104 else 134)
         day.minHeight = dp(if (compactClock) 32 else 48)
         val dialSize = when {
             many && relatives.childCount > 0 -> 150
             condensed -> 162
-            grid || height < 700 || many -> 188
+            grid || usableHeight < 700 || many -> 188
             else -> 224
         }
         refreshProtection()
@@ -186,8 +192,10 @@ class HomeActivity : Activity() {
             if (clock === dial) addView(dial, MATCH_PARENT, dp(dialSize)) else row(digital)
             row(day)
         }
+        volume = if (showVolume) HomeVolume(this) else null
         val footer = column().apply {
             row(relatives)
+            volume?.let { row(it, 14) }
             row(setup, 10)
             row(resumeButton, 10)
         }
@@ -277,6 +285,10 @@ class HomeActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (GuardService.active?.returnPlayback?.consume(SystemClock.elapsedRealtime()) == true) {
+            // Give players time to stop themselves when their activity goes into the background.
+            body.postDelayed(pausePlayback, 600)
+        }
         GuardService.active?.endPreview()
         changes.start(this)
         CallReturn.onHomeResumed()
@@ -289,6 +301,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onPause() {
+        body.removeCallbacks(pausePlayback)
         unregisterReceiver(changes)
         setup.removeCallbacks(refresh)
         stopHold()

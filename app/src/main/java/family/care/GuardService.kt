@@ -25,6 +25,7 @@ class GuardService : AccessibilityService() {
     }
 
     private val session = GuardSession()
+    internal val returnPlayback = ReturnPlayback()
     private var packages = emptySet<String>()
     internal val pauseRemaining get() = session.remaining(SystemClock.elapsedRealtime())
     private val resumeGuard = Runnable { restoreProtection() }
@@ -191,7 +192,7 @@ class GuardService : AccessibilityService() {
                 targetWindow = current
                 val next = Shield(this, {
                     current.canSwipe && targetWindow == current && videoWindow() == current
-                }, ::home, ::shieldFailed)
+                }, { home(fromButton = true) }, ::shieldFailed)
                 shield = next
                 if (!next.show(current.canSwipe)) {
                     shieldFailed()
@@ -217,8 +218,14 @@ class GuardService : AccessibilityService() {
         shield = null
     }
 
-    private fun home() {
+    private fun home(fromButton: Boolean = false) {
         CareMonitor.resetVideo()
+        val enabled = fromButton && options.getBoolean(PAUSE_ON_RETURN, false)
+        val current = targetWindow
+        val fromVideo = enabled && session.trial == null && current != null &&
+            current.canSwipe && current.pkg in packages && videoWindow() == current
+        returnPlayback.request(SystemClock.elapsedRealtime(), enabled, fromVideo,
+            fromVideo && playingOutsideCall())
         if (session.trial != null && targetWindow?.pkg == session.trial) {
             val picker = Intent(this, VideoPickerActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or

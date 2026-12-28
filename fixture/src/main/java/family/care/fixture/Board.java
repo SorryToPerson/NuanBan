@@ -13,6 +13,7 @@ public final class Board extends Activity {
     private TextView panel;
     private int page = 1, stray, down, cancelled;
     private float x, y;
+    private PlaybackProbe playback;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -22,6 +23,10 @@ public final class Board extends Activity {
         panel.setTextSize(24);
         setContentView(panel);
         render();
+        if (getIntent().getBooleanExtra("playback", false)) {
+            playback = new PlaybackProbe(this);
+            panel.postDelayed(this::stopPlayback, 20000);
+        }
         if (getIntent().getBooleanExtra("transition", false)) {
             panel.setText("模拟其他应用的临时启动窗口");
             panel.postDelayed(this::finish, 1800);
@@ -35,6 +40,16 @@ public final class Board extends Activity {
                     .setOnCancelListener(dialog -> Log.i("CareFixture", "dialog cancelled"))
                     .show();
         }
+    }
+
+    private void stopPlayback() {
+        if (playback != null) playback.close();
+        playback = null;
+    }
+
+    @Override protected void onDestroy() {
+        stopPlayback();
+        super.onDestroy();
     }
 
     private void render() {

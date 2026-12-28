@@ -1,5 +1,13 @@
 # 更新记录
 
+## 0.7.2 · 首页音量与回家暂停
+
+[下载签名 APK](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.2/NuanBan-0.7.2.apk) · [功能总览、升级说明与校验值](releases/0.7.2/)
+
+- 首页可显示大号音量加减按钮，点一次调一档，跟随系统媒体音量显示，支持静音提示。
+- 从已添加的视频应用点黄色房子回家，可尝试暂停仍在播放的媒体。不强制结束后台进程，暂停指令可能由其他播放器接收。
+- 两项均默认关闭，升级不改变首页布局或现有设置，无新增权限。
+
 ## 0.7.1 · 指针表盘与可滚动首页
 
 [下载签名 APK](https://github.com/SorryToPerson/NuanBan/releases/download/v0.7.1/NuanBan-0.7.1.apk) · [功能总览、升级说明与校验值](releases/0.7.1/)

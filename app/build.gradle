@@ -8,8 +8,8 @@ android {
         applicationId 'family.care'
         minSdk 26
         targetSdk 36
-        versionCode 14
-        versionName '0.7.1'
+        versionCode 15
+        versionName '0.7.2'
         manifestPlaceholders = [videoApp: 'com.ss.android.ugc.aweme', dramaApp: 'com.phoenix.read',
                                 callApp: 'com.tencent.mm']
     }
