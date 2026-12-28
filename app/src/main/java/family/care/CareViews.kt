@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.TimePickerDialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.text.InputFilter
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -17,7 +18,7 @@ internal fun Activity.carePage(heading: String): LinearLayout {
         setPadding(dp(margin), dp(8), dp(margin), dp(28))
     }
     setContentView(column().apply {
-        safeArea()
+        safeArea(avoidKeyboard = true)
         row(line().apply {
             pad(margin - 12, 5)
             addView(iconButton(R.drawable.back, "返回") { finish() }, dp(48), dp(48))
@@ -25,6 +26,13 @@ internal fun Activity.carePage(heading: String): LinearLayout {
         })
         addView(ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
+            // Avoid a pending cursor-only scroll overriding the full field after resize.
+            isSmoothScrollingEnabled = false
+            addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top < oldBottom - oldTop) {
+                    (findFocus() as? EditText)?.revealField()
+                }
+            }
             addView(content, MATCH_PARENT, WRAP_CONTENT)
         }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     })
@@ -53,6 +61,16 @@ internal fun Context.editField(placeholder: String, limit: Int) = EditText(this)
     minHeight = dp(56)
     filters = arrayOf(InputFilter.LengthFilter(limit))
     pad(16, 10)
+    setOnFocusChangeListener { _, focused ->
+        if (focused) post { if (hasFocus()) revealField() }
+    }
+}
+
+private fun EditText.revealField() {
+    val bounds = Rect()
+    getDrawingRect(bounds)
+    bounds.inset(0, -context.dp(16))
+    requestRectangleOnScreen(bounds, true)
 }
 
 internal fun Activity.askTime(minute: Int, change: (Int) -> Unit) {

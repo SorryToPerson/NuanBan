@@ -46,8 +46,8 @@
         <activity android:name=".FamilyActivity" android:exported="false" />
         <activity android:name=".ClockActivity" android:exported="false" />
         <activity android:name=".CareActivity" android:exported="false" />
-        <activity android:name=".PersonActivity" android:exported="false" />
-        <activity android:name=".ReminderActivity" android:exported="false" />
+        <activity android:name=".PersonActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ReminderActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PracticeActivity" android:exported="false" />
         <receiver android:name=".ClockReceiver" android:exported="false">
             <intent-filter>

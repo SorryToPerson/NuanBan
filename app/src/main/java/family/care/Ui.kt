@@ -109,11 +109,14 @@ internal fun LinearLayout.flex(child: View, margin: Int = 0) {
 }
 
 @Suppress("DEPRECATION")
-internal fun View.safeArea() {
+internal fun View.safeArea(avoidKeyboard: Boolean = false) {
     setOnApplyWindowInsetsListener { v, i ->
         if (Build.VERSION.SDK_INT >= 30) {
-            val bars = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            var types = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            // The keyboard already covers the navigation bar. Use their union, not the sum.
+            if (avoidKeyboard) types = types or WindowInsets.Type.ime()
+            val insets = i.getInsets(types)
+            v.setPadding(insets.left, insets.top, insets.right, insets.bottom)
         } else v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop,
             i.systemWindowInsetRight, i.systemWindowInsetBottom)
         i
